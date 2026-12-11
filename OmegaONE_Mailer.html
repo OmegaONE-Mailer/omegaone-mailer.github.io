@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OmegaONE Mailer — Hands-Free Trial V4.1</title><style>body{font:16px system-ui,Arial;background:#101c2c;color:#f4f7fb;max-width:760px;margin:30px auto;padding:0 18px}h1{font-size:1.55rem}label{display:block;margin:18px 0 6px;font-weight:600}input,textarea,button{font:inherit;box-sizing:border-box}input:not([type=file]),textarea{width:100%;padding:11px;background:#fff;color:#142033;border:1px solid #9baabd;border-radius:6px}textarea{min-height:105px}button{padding:11px 18px;margin:10px 8px 6px 0;border:0;border-radius:6px;background:#3668bc;color:#fff;cursor:pointer}button:disabled{opacity:.5;cursor:default}button.secondary{background:#44546b}.note{color:#bac9dc;font-size:.91rem;line-height:1.5}#status{white-space:pre-wrap;background:#1d3047;padding:14px;border-radius:6px;min-height:60px;overflow-wrap:anywhere}#review{background:#24374c;padding:14px;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere}code{overflow-wrap:anywhere}</style></head><body><h1>OmegaONE Mailer — Send Child Lesson</h1><p class="note">Select the exported HTML child runtime and send it to your saved customer list in one Gmail message. Google sign-in appears only when required.</p><details id="advanced"><summary>Mailer account configuration (normally hidden)</summary><label for="client">Google OAuth Web Client ID</label><input id="client" autocomplete="off" placeholder="...apps.googleusercontent.com"><label for="sender">Your Gmail address (From and To)</label><input id="sender" type="email" placeholder="yourname@gmail.com"></details><p id="recipientsSummary" class="note" role="status">Customer recipients: checking saved list…</p><details id="recipientEditor"><summary>Edit customer BCC list</summary><label for="bcc">Customer distribution list — BCC (one email per line)</label><textarea id="bcc" spellcheck="false" placeholder="testrecipient1@example.com&#10;testrecipient2@example.com"></textarea><button class="secondary" id="save" type="button">Save customer list</button><p id="saveStatus" role="status" class="note">Settings not yet saved in this session.</p></details><p class="note">Customer addresses remain in this browser, not in the public GitHub repository. The attachment is selected anew for each send.</p><label for="file">HTML child runtime attachment</label><input id="file" type="file" accept=".html,.htm,text/html"><p class="note">Gmail's overall message size limit applies; MIME/Base64 increases the transmitted size.</p><button id="send" type="button">Send Email</button><div id="review" hidden></div><button id="auth" type="button" hidden>Authorize Gmail Send</button><button id="reviewBtn" type="button" hidden>Review Email</button><h2>Mailer status</h2><div id="status" role="status">Ready. Select the HTML child runtime, then click Send Email.</div><script src="https://accounts.google.com/gsi/client" async defer></script><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OmegaONE Mailer — Hands-Free V4.2 Multi-Attachment</title><style>body{font:16px system-ui,Arial;background:#101c2c;color:#f4f7fb;max-width:760px;margin:30px auto;padding:0 18px}h1{font-size:1.55rem}label{display:block;margin:18px 0 6px;font-weight:600}input,textarea,button{font:inherit;box-sizing:border-box}input:not([type=file]),textarea{width:100%;padding:11px;background:#fff;color:#142033;border:1px solid #9baabd;border-radius:6px}textarea{min-height:105px}button{padding:11px 18px;margin:10px 8px 6px 0;border:0;border-radius:6px;background:#3668bc;color:#fff;cursor:pointer}button:disabled{opacity:.5;cursor:default}button.secondary{background:#44546b}.note{color:#bac9dc;font-size:.91rem;line-height:1.5}#status{white-space:pre-wrap;background:#1d3047;padding:14px;border-radius:6px;min-height:60px;overflow-wrap:anywhere}#review{background:#24374c;padding:14px;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere}code{overflow-wrap:anywhere}</style></head><body><h1>OmegaONE Mailer — Send Child Lesson</h1><p class="note">Select the exported HTML child runtime and send it to your saved customer list in one Gmail message. Google sign-in appears only when required.</p><details id="advanced"><summary>Mailer account configuration (normally hidden)</summary><label for="client">Google OAuth Web Client ID</label><input id="client" autocomplete="off" placeholder="...apps.googleusercontent.com"><label for="sender">Your Gmail address (From and To)</label><input id="sender" type="email" placeholder="yourname@gmail.com"></details><p id="recipientsSummary" class="note" role="status">Customer recipients: checking saved list…</p><details id="recipientEditor"><summary>Edit customer BCC list</summary><label for="bcc">Customer distribution list — BCC (one email per line)</label><textarea id="bcc" spellcheck="false" placeholder="testrecipient1@example.com&#10;testrecipient2@example.com"></textarea><button class="secondary" id="save" type="button">Save customer list</button><p id="saveStatus" role="status" class="note">Settings not yet saved in this session.</p></details><p class="note">Customer addresses remain in this browser, not in the public GitHub repository. The attachment is selected anew for each send.</p><label for="file">HTML child runtime attachment</label><input id="file" type="file" accept=".html,.htm,text/html" multiple><p class="note">Gmail's overall message size limit applies; MIME/Base64 increases the transmitted size.</p><button id="send" type="button">Send Email</button><div id="review" hidden></div><button id="auth" type="button" hidden>Authorize Gmail Send</button><button id="reviewBtn" type="button" hidden>Review Email</button><h2>Mailer status</h2><div id="status" role="status">Ready. Select the HTML child runtime, then click Send Email.</div><script src="https://accounts.google.com/gsi/client" async defer></script><script>
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -19,9 +19,17 @@
       ? 'BCC recipients: ' + recipients.length + ' (maintained in DistributionUtility; expand to edit here)'
       : 'No BCC recipients saved. Expand Edit customer BCC list to add them.';
   };
+  const ATTACHMENT_LIMIT=25000000, MIME_LIMIT=35000000;
+  const selectedFiles=()=>Array.from($('file').files||[]);
+  const totalBytes=files=>files.reduce((sum,f)=>sum+f.size,0);
+  const fileSummary=files=>files.map(f=>f.name+' ('+f.size.toLocaleString()+' bytes)').join('\n');
+  function validateAttachments(files){
+    if(!files.length||files.some(f=>!/\.html?$/i.test(f.name)))throw Error('Select HTML attachments.');
+    if(new Set(files.map(f=>f.name)).size!==files.length)throw Error('Duplicate attachment filenames.');
+    if(totalBytes(files)>ATTACHMENT_LIMIT)throw Error('Combined attachments exceed 25 MB.');
+  }
   const updateSendState = () => {
-    const file = $('file').files && $('file').files[0];
-    $('send').disabled = sending || !file || !/\.html?$/i.test(file.name);
+    try{validateAttachments(selectedFiles());$('send').disabled=sending;}catch(_){$('send').disabled=true;}
   };
   const invalidate = () => {
     approved = false;
@@ -85,21 +93,24 @@
     status('Customer list received from DistributionUtility. Select an HTML child runtime and click Send Email.');
   });
   window.addEventListener('message', async event => {
-    if(!adminMode || !trustedHandoff(event) || !event.data || event.data.type!=='OmegaONE.Mailer.AdminSend.v2') return;
+    if(!adminMode || !trustedHandoff(event) || !event.data || !['OmegaONE.Mailer.AdminSend.v2','OmegaONE.Mailer.AdminSend.v3'].includes(event.data.type) || adminPending || sending) return;
     try{
       const d=event.data;
       adminEmailSubject = typeof d.subject === 'string' ? d.subject : null;
       adminEmailBody = typeof d.body === 'string' ? d.body : null;
-      if(!(d.bytes instanceof ArrayBuffer) || !/\.html?$/i.test(d.name||'')) throw Error('Invalid HTML attachment.');
+      const items=d.type==='OmegaONE.Mailer.AdminSend.v3'?d.attachments:[{name:d.name,bytes:d.bytes}];
+      if(!Array.isArray(items)||!items.length||items.some(f=>!f||typeof f.name!=='string'||!(f.bytes instanceof ArrayBuffer)||! /\.html?$/i.test(f.name)))throw Error('Invalid HTML attachments.');
+      if(items.reduce((sum,f)=>sum+f.bytes.byteLength,0)>ATTACHMENT_LIMIT)throw Error('Combined attachments exceed 25 MB.');
+      const files=items.map(f=>new File([f.bytes],f.name,{type:'text/html'}));validateAttachments(files);
       $('bcc').value=String(d.bcc||'');
       if(d.sender) $('sender').value=String(d.sender);
-      const transfer=new DataTransfer(); transfer.items.add(new File([d.bytes],d.name,{type:'text/html'}));
+      const transfer=new DataTransfer(); for(const file of files)transfer.items.add(file);
       $('file').files=transfer.files;
       $('save').click(); updateSendState();
       adminPending=true;
       const count=list().length;
-      $('adminProgress').textContent='Ready to send '+d.name+' to '+count+' BCC recipients.';
-      adminReport('Attachment and '+count+' recipients received. Google authorization may be required.',true,false);
+      $('adminProgress').textContent='Ready to send '+files.length+' attachment(s) to '+count+' BCC recipients.';
+      adminReport(files.length+' attachment(s) and '+count+' recipients received. Google authorization may be required.',true,false);
       // Start without another confirmation when an access token is already valid.
       // If Google requires a gesture, provide only the one authorization button.
       const authButton=$('adminAuthorize');
@@ -162,10 +173,10 @@
       start();
     }catch(e){adminReport('SEND BLOCKED: '+e.message,false,true);}
   });
-  window.addEventListener('message',event=>{ if(adminMode && trustedHandoff(event) && event.data?.type==='OmegaONE.Mailer.Ping.v2') window.opener.postMessage({type:'OmegaONE.Mailer.Ready.v1'},'*'); });
+  window.addEventListener('message',event=>{ if(adminMode && trustedHandoff(event) && event.data?.type==='OmegaONE.Mailer.Ping.v2') window.opener.postMessage({type:'OmegaONE.Mailer.Ready.v1',multiAttachments:true},'*'); });
   // The opener sends its list only after this HTTPS page signals readiness.
   if (window.opener) {
-    try { window.opener.postMessage({type:'OmegaONE.Mailer.Ready.v1'}, '*'); } catch (error) {}
+    try { window.opener.postMessage({type:'OmegaONE.Mailer.Ready.v1',multiAttachments:true}, '*'); } catch (error) {}
   }
   // Auto-save customer list changes locally; no extra Save click is necessary.
   $('bcc').addEventListener('change', () => $('save').click());
@@ -175,15 +186,15 @@
     const client = $('client').value.trim();
     const sender = $('sender').value.trim();
     const bcc = list();
-    const file = $('file').files[0];
+    const files = selectedFiles();
     if (!client.endsWith('.apps.googleusercontent.com')) throw Error('Enter a valid OAuth Web Client ID.');
     if (!validEmail(sender)) throw Error('Enter a valid sender Gmail address.');
     if (bcc.length < 1) throw Error('Enter at least one BCC address.');
     if (bcc.some(x => !validEmail(x))) throw Error('Invalid BCC address.');
     const all = [sender, ...bcc].map(x => x.toLowerCase());
     if (new Set(all).size !== all.length) throw Error('Sender and BCC addresses must all be different.');
-    if (!file || !/\.html?$/i.test(file.name)) throw Error('Select an HTML attachment.');
-    return { client, sender, bcc, file };
+    validateAttachments(files);
+    return { client, sender, bcc, files };
   }
   function authorizeThenSend() {
     const client = $('client').value.trim();
@@ -207,10 +218,10 @@
   }
   $('reviewBtn').addEventListener('click', () => {
     try {
-      const { sender, bcc, file } = values();
+      const { sender, bcc, files } = values();
       invalidate();
       $('review').hidden = false;
-      $('review').textContent = 'FROM: ' + sender + '\nTO: ' + sender + '\nBCC (' + bcc.length + '): ' + bcc.join(', ') + '\nSUBJECT: OmegaONE Mailer\nATTACHMENT: ' + file.name + ' (' + file.size.toLocaleString() + ' bytes)\n\nThis will send one REAL email to the BCC distribution list. Verify all addresses before continuing.';
+      $('review').textContent = 'FROM: ' + sender + '\nTO: ' + sender + '\nBCC (' + bcc.length + '): ' + bcc.join(', ') + '\nSUBJECT: OmegaONE Mailer\nATTACHMENT: ' + fileSummary(files) + '\n\nThis will send one REAL email to the BCC distribution list. Verify all addresses before continuing.';
       approved = true;
       updateSendState();
       status('Review the addresses above. Click Send only when correct.');
@@ -228,12 +239,11 @@
   async function performSend() {
     if (sending) return;
     try {
-      const { sender, bcc, file } = values();
+      const { sender, bcc, files } = values();
       if (!accessToken || Date.now() > expires) throw Error('Google authorization expired. Click Send Email again.');
       sending = true;
       $('send').disabled = true;
       status('Preparing attachment and sending. Please wait…');
-      const bytes = new Uint8Array(await file.arrayBuffer());
       const boundary = 'omegaone_' + Math.random().toString(36).slice(2);
       const subject = adminEmailSubject !== null ? adminEmailSubject : 'OmegaONE Child Lesson — ' + new Date().toISOString();
        const messageText = adminEmailBody !== null ? adminEmailBody : 'OmegaONE child lesson attached. Download the HTML file and open it in Chrome.';
@@ -247,24 +257,27 @@
         '', '--' + boundary,
         'Content-Type: text/plain; charset=UTF-8',
         'Content-Transfer-Encoding: base64',
-        '', utf8b64(messageText),
-        '--' + boundary,
-        'Content-Type: text/html; name="' + encodeURIComponent(file.name) + '"',
-        "Content-Disposition: attachment; filename*=UTF-8''" + encodeURIComponent(file.name),
-        'Content-Transfer-Encoding: base64',
-        '', foldB64(b64(bytes)),
-        '--' + boundary + '--', ''
+        '', foldB64(utf8b64(messageText))
       ];
+      for(const file of files){
+        const bytes=new Uint8Array(await file.arrayBuffer());
+        lines.push('--'+boundary,
+          'Content-Type: text/html; name="'+encodeURIComponent(file.name)+'"',
+          "Content-Disposition: attachment; filename*=UTF-8''"+encodeURIComponent(file.name),
+          'Content-Transfer-Encoding: base64','',foldB64(b64(bytes)));
+      }
+      lines.push('--'+boundary+'--','');
       const mime = lines.join('\r\n');
-      const raw = utf8b64(mime).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      const response = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+      if(new TextEncoder().encode(mime).byteLength>MIME_LIMIT)throw Error('Encoded email exceeds the 35 MB transport safety limit; reduce attachments or message body.');
+      const useMedia=files.length>1||mime.length>5000000;
+      const response = await fetch(useMedia?'https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media':'https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
         method: 'POST',
-        headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ raw })
+        headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': useMedia?'message/rfc822':'application/json' },
+        body: useMedia?mime:JSON.stringify({raw:utf8b64(mime).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')})
       });
       const body = await response.json();
       if (!response.ok) throw Error('Gmail API ' + response.status + ': ' + JSON.stringify(body));
-      status('PASS — Gmail API accepted the distribution email.\nMessage ID: ' + body.id + '\nAttachment: ' + file.name + '\nBytes: ' + file.size + '\nBCC recipients: ' + bcc.length + '\n\nVerify delivery and attachment integrity in recipient mailboxes.');
+      status('PASS — Gmail API accepted the distribution email.\nMessage ID: ' + body.id + '\nAttachments (' + files.length + '):\n' + fileSummary(files) + '\nCombined bytes: ' + totalBytes(files) + '\nBCC recipients: ' + bcc.length + '\n\nVerify delivery and attachment integrity in recipient mailboxes.');
       approved = false;
     } catch (error) {
       status('SEND FAILED: ' + error.message);
@@ -276,8 +289,8 @@
   $('send').addEventListener('click', () => {
     if (sending) return;
     try {
-      const {sender, bcc, file} = values();
-      if (!confirm('Send one REAL email\n\nTo: ' + sender + '\nBCC recipients (' + bcc.length + '): ' + bcc.join(', ') + '\nAttachment: ' + file.name + ' (' + file.size.toLocaleString() + ' bytes)\n\nProceed?')) return;
+      const {sender, bcc, files} = values();
+      if (!confirm('Send one REAL email\n\nTo: ' + sender + '\nBCC recipients (' + bcc.length + '): ' + bcc.join(', ') + '\nAttachments (' + files.length + '):\n' + fileSummary(files) + '\n\nProceed?')) return;
       if (accessToken && Date.now() < expires) performSend();
       else authorizeThenSend();
     } catch (error) {
